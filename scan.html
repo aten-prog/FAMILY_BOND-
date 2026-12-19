@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#16254A">
+  <meta name="referrer" content="no-referrer">
+  <title>สแกน QR • FAMILY BOND</title>
+  <style>
+    :root{--navy:#16254A;--gold:#D8B76A;--bg:#0B1A33;--err:#FF9B8F}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    html,body{margin:0;height:100%;background:var(--bg);color:#fff;font-family:"Anuphan","Sarabun",system-ui,-apple-system,"Segoe UI",sans-serif}
+    .wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+    h1{font-size:1.25rem;margin:.4rem 0 .2rem;text-align:center}
+    .sub{opacity:.75;font-size:.92rem;text-align:center;margin:0 0 14px;max-width:420px;line-height:1.5}
+    .cam{position:relative;width:min(92vw,420px);aspect-ratio:1/1;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+    .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .box{position:absolute;inset:14%;pointer-events:none}
+    .box i{position:absolute;width:38px;height:38px;border:5px solid var(--gold)}
+    .box i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+    .box i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+    .box i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 14px}
+    .box i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 14px 0}
+    .line{position:absolute;left:6%;right:6%;height:2px;top:10%;background:linear-gradient(90deg,transparent,var(--gold),transparent);box-shadow:0 0 12px var(--gold);animation:l 2.2s ease-in-out infinite alternate}
+    @keyframes l{to{top:90%}}
+    .over{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(11,26,51,.88);font-size:.95rem;line-height:1.5}
+    .over[hidden]{display:none}
+    .st{min-height:1.4em;margin:12px 0 4px;text-align:center;font-size:.93rem;max-width:420px;line-height:1.5}
+    .st.err{color:var(--err)}
+    .btn{display:flex;align-items:center;justify-content:center;gap:.5rem;width:min(92vw,420px);min-height:52px;margin-top:10px;border-radius:16px;border:1.5px solid rgba(255,255,255,.25);background:transparent;color:#fff;font:inherit;font-weight:600;font-size:1rem;cursor:pointer;text-decoration:none}
+    .btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+    .btn input{display:none}
+    details{width:min(92vw,420px);margin-top:14px}
+    summary{cursor:pointer;color:var(--gold);font-weight:600;font-size:.95rem}
+    form{display:flex;gap:8px;margin-top:10px}
+    form input{flex:1;min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;padding:0 12px;font:inherit;letter-spacing:.1em;text-transform:uppercase}
+    form button{min-height:48px;border-radius:12px;border:0;background:var(--gold);color:var(--navy);font:inherit;font-weight:700;padding:0 16px}
+    .brand{margin-top:auto;padding-top:18px;color:var(--gold);letter-spacing:.25em;font-size:.75rem}
+    .spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite;vertical-align:middle;margin-right:6px}
+    @keyframes r{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.line{animation:none;top:50%}}
+  </style>
+</head>
+<body>
+  <!--
+    หน้าสแกน QR ของ FAMILY BOND (scan.html บน GitHub Pages คู่กับ index.html)
+    เปิดกล้องสดได้เต็มที่ อ่าน QR ของลูกได้แล้วพากลับไปหน้า index.html?link=รหัส ใน GitHub เดียวกัน
+    (ไม่ต้องตั้งค่าอะไรในไฟล์นี้)
+  -->
+  <div class="wrap">
+    <h1>สแกน QR จากเครื่องของลูก</h1>
+    <p class="sub">ให้ลูกเปิดหน้า QR บนมือถือ แล้วเล็งกล้องไปที่ QR ระบบจะอ่านให้อัตโนมัติ</p>
+    <div class="cam">
+      <video id="v" playsinline muted autoplay></video>
+      <div class="box"><i></i><i></i><i></i><i></i><b class="line"></b></div>
+      <div class="over" id="over"><div><span class="spin"></span> กำลังเปิดกล้อง...</div></div>
+    </div>
+    <div class="st" id="st" role="status" aria-live="polite"></div>
+    <button class="btn gold" id="retry" hidden>เปิดกล้องอีกครั้ง</button>
+    <label class="btn">ถ่ายรูป QR / เลือกรูปจากอัลบั้ม<input type="file" accept="image/*" id="pick"></label>
+    <details>
+      <summary>สแกนไม่ได้? กรอกรหัสใต้ QR แทน</summary>
+      <form id="f"><input id="code" maxlength="24" placeholder="เช่น K7QM4XRT9PLD" autocapitalize="characters" autocomplete="off" aria-label="รหัสใต้ QR"><button type="submit">ถัดไป</button></form>
+    </details>
+    <a class="btn" id="back" href="#" hidden>กลับไปหน้าแอป</a>
+    <div class="brand">FAMILY BOND</div>
+  </div>
+
+  <script src="jsQR.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // รับเฉพาะลิงก์ Web App ของ Google Apps Script เท่านั้น (กันการถูกพาไปเว็บอื่น)
+    var APP_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[A-Za-z0-9.-]+\/|macros\/)s\/[A-Za-z0-9_-]+\/(?:exec|dev)$/;
+    var clean = function (u) { u = String(u || '').trim().replace(/[?#].*$/, ''); return APP_RE.test(u) ? u : ''; };
+    var q = new URLSearchParams(location.search);
+    // กลับไปหน้า index.html ใน GitHub เดียวกัน (ไม่มีแถบแจ้งเตือนของ Apps Script)
+    // ถ้าถูกเปิดจากลิงก์ Apps Script โดยตรงพร้อม ?return= ก็กลับไปที่ลิงก์นั้นแทน
+    var appUrl = clean(q.get('return')) || new URL('./', location.href).href;
+
+    var v = document.getElementById('v'), over = document.getElementById('over'), st = document.getElementById('st'), retry = document.getElementById('retry');
+    var back = document.getElementById('back');
+    if (appUrl) { back.href = appUrl; back.hidden = false; }
+
+    var say = function (t, isErr) { st.textContent = t; st.className = 'st' + (isErr ? ' err' : ''); };
+    var stream = null, raf = 0, detector = null, busy = false, last = 0, n = 0, finished = false;
+    var cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+
+    function codeFrom(text) {
+      text = String(text || '').trim();
+      var m = text.match(/[?&]link=([A-Za-z0-9]{6,20})/);
+      if (m) return m[1].toUpperCase();
+      var c = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return /^[A-Z0-9]{8,20}$/.test(c) && text.length <= 24 ? c : '';
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      if (stream) stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { } });
+      stream = null;
+    }
+    function go(text) {
+      if (finished) return;
+      var code = codeFrom(text);
+      if (!code) { say('QR นี้ไม่ใช่ QR ของ FAMILY BOND', true); return; }
+      // ถ้า QR เป็นลิงก์ Web App อยู่แล้ว ใช้ลิงก์นั้นได้เลย
+      var target = appUrl;
+      finished = true; stop();
+      try { navigator.vibrate && navigator.vibrate(80); } catch (e) { }
+      say('อ่าน QR ได้แล้ว กำลังเชื่อมต่อกับลูก...');
+      location.replace(target + '?link=' + encodeURIComponent(code) + '&openExternalBrowser=1');
+    }
+    function read(w, h, both) {
+      if (!window.jsQR) return '';
+      var r = window.jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: both ? 'attemptBoth' : 'dontInvert' });
+      return r && r.data ? r.data : '';
+    }
+    function tick(ts) {
+      if (finished) return;
+      raf = requestAnimationFrame(tick);
+      if (busy || ts - last < 130 || v.readyState < 2 || !v.videoWidth) return;
+      last = ts; busy = true; n++;
+      if (detector) {
+        detector.detect(v).then(function (codes) { busy = false; if (codes && codes[0]) go(codes[0].rawValue); }).catch(function () { detector = null; busy = false; });
+        return;
+      }
+      var vw = v.videoWidth, vh = v.videoHeight, side = n % 3 === 0 ? Math.max(vw, vh) : Math.min(vw, vh) * 0.8;
+      var sx = Math.max(0, (vw - side) / 2), sy = Math.max(0, (vh - side) / 2), sw = Math.min(side, vw), sh = Math.min(side, vh);
+      var sc = Math.min(1, 520 / Math.max(sw, sh)), w = Math.round(sw * sc), h = Math.round(sh * sc);
+      cv.width = w; cv.height = h; cx.drawImage(v, sx, sy, sw, sh, 0, 0, w, h);
+      var t = ''; try { t = read(w, h, n % 4 === 0); } catch (e) { t = ''; }
+      busy = false; if (t) go(t);
+    }
+    function start() {
+      stop(); retry.hidden = true; over.hidden = false; say('');
+      over.innerHTML = '<div><span class="spin"></span> กำลังเปิดกล้อง...</div>';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fail({ name: 'NotSupportedError' });
+      try { if ('BarcodeDetector' in window) detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { detector = null; }
+      var get = function (c) { return navigator.mediaDevices.getUserMedia({ audio: false, video: c }); };
+      get({ facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } })
+        .catch(function (e) { if (e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) return get(true); throw e; })
+        .then(function (s) {
+          stream = s; v.srcObject = s;
+          v.onplaying = function () { over.hidden = true; };
+          var p = v.play(); if (p && p.catch) p.catch(function () { over.innerHTML = '<div>แตะที่นี่เพื่อเริ่มกล้อง</div>'; over.onclick = function () { v.play(); }; });
+          raf = requestAnimationFrame(tick);
+        }).catch(fail);
+    }
+    function fail(e) {
+      var name = (e && e.name) || '';
+      over.hidden = false; retry.hidden = false;
+      var msg = name === 'NotAllowedError' || name === 'SecurityError' ? 'ยังไม่ได้อนุญาตให้ใช้กล้อง กด "เปิดกล้องอีกครั้ง" แล้วเลือก "อนุญาต" (หรือเปิดสิทธิ์กล้องในการตั้งค่าเบราว์เซอร์)'
+        : name === 'NotFoundError' ? 'ไม่พบกล้องในอุปกรณ์นี้ ใช้การถ่ายรูปหรือกรอกรหัสแทน'
+        : name === 'NotReadableError' ? 'กล้องถูกใช้งานโดยแอปอื่นอยู่ ปิดแอปนั้นแล้วลองอีกครั้ง'
+        : 'เบราว์เซอร์นี้เปิดกล้องไม่ได้ ลองเปิดหน้านี้ใน Safari หรือ Chrome หรือใช้การถ่ายรูป QR แทน';
+      over.innerHTML = '<div>' + msg + '</div>'; say(msg, true);
+    }
+    retry.onclick = start;
+
+    document.getElementById('pick').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      say('กำลังอ่าน QR...');
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onload = function () {
+        var out = '', tries = [1400, 900, 600];
+        for (var i = 0; i < tries.length && !out; i++) {
+          var s = Math.min(1, tries[i] / Math.max(img.naturalWidth, img.naturalHeight));
+          var w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+          cv.width = w; cv.height = h; cx.drawImage(img, 0, 0, w, h);
+          try { out = read(w, h, true); } catch (err) { out = ''; }
+        }
+        URL.revokeObjectURL(url);
+        if (!out) return say('ไม่พบ QR ในรูป ลองถ่ายใกล้ขึ้น ให้ QR อยู่กลางภาพและไม่สะท้อนแสง', true);
+        go(out);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); say('เปิดรูปไม่ได้ ลองถ่ายใหม่อีกครั้ง', true); };
+      img.src = url;
+    });
+    document.getElementById('f').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var c = String(document.getElementById('code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (c.length < 6) return say('กรุณากรอกรหัสใต้ QR', true);
+      go(c);
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else if (!finished && !stream) start(); });
+    start();
+  })();
+  </script>
+</body>
+</html>
