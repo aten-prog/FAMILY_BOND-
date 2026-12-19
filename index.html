@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#16254A">
+  <meta name="theme-color" content="#F6F3EC">
   <meta name="description" content="FAMILY BOND — เพราะเราอาจไม่เคยพูด แต่เรารักกันเสมอ">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="FAMILY BOND">
   <meta name="referrer" content="no-referrer">
   <link rel="manifest" href="manifest.webmanifest">
@@ -15,8 +15,10 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>FAMILY BOND</title>
   <style>
-    html,body{margin:0;height:100%;background:#16254A;overflow:hidden}
-    #app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#F6F3EC}
+    /* พื้นหลังสีขาวเท่าแถบเมนูล่างของแอป: ช่วงขีดปัดกลับหน้าโฮมของ iPhone จึงต่อเนื่องกับแถบเมนู ไม่มีแถบสีอื่นโผล่ */
+    html,body{margin:0;height:100%;background:#FFFFFF;overflow:hidden}
+    /* แอปเต็มจอพอดี เว้นเฉพาะช่วงขีดปัดกลับหน้าโฮม (ช่วงนี้แสดงพื้นขาวด้านบน) */
+    #app{position:fixed;top:0;left:0;width:100%;height:calc(100% - env(safe-area-inset-bottom,0px));border:0;display:block;background:#F6F3EC}
     #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
       background:radial-gradient(120% 80% at 20% 10%,#22356A 0%,#16254A 45%,#0B1A33 100%);color:#fff;
       font-family:"Anuphan","Sarabun",system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .45s ease;z-index:2}
