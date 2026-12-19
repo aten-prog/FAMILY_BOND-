@@ -15,10 +15,11 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <title>FAMILY BOND</title>
   <style>
-    /* พื้นหลังสีขาวเท่าแถบเมนูล่างของแอป: ช่วงขีดปัดกลับหน้าโฮมของ iPhone จึงต่อเนื่องกับแถบเมนู ไม่มีแถบสีอื่นโผล่ */
-    html,body{margin:0;height:100%;background:#FFFFFF;overflow:hidden}
-    /* แอปเต็มจอพอดี เว้นเฉพาะช่วงขีดปัดกลับหน้าโฮม (ช่วงนี้แสดงพื้นขาวด้านบน) */
-    #app{position:fixed;top:0;left:0;width:100%;height:calc(100% - env(safe-area-inset-bottom,0px));border:0;display:block;background:#F6F3EC}
+    html,body{margin:0;height:100%;background:#F6F3EC;overflow:hidden}
+    /* แอปเต็มจอถึงขอบล่างสุด (ไม่มีแถบใด ๆ) ระยะขีดปัดกลับหน้าโฮมส่งให้แอปเว้นปุ่มเมนูเอง */
+    #app{position:fixed;top:0;left:0;width:100%;height:100%;border:0;display:block;background:#F6F3EC}
+    #sb,#st{position:fixed;left:0;width:1px;visibility:hidden;pointer-events:none}
+    #sb{bottom:0;height:env(safe-area-inset-bottom,0px)} #st{top:0;height:env(safe-area-inset-top,0px)}
     #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
       background:radial-gradient(120% 80% at 20% 10%,#22356A 0%,#16254A 45%,#0B1A33 100%);color:#fff;
       font-family:"Anuphan","Sarabun",system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .45s ease;z-index:2}
@@ -49,6 +50,7 @@
     <div class="slogan">เพราะเราอาจไม่เคยพูด แต่เรารักกันเสมอ</div>
     <div class="slow" id="slow">ระบบกำลังโหลดช้ากว่าปกติ รอสักครู่ หรือ <a id="direct" href="#" target="_top">กดที่นี่เพื่อเปิดอีกแบบ</a></div>
   </div>
+  <div id="sb" aria-hidden="true"></div><div id="st" aria-hidden="true"></div>
   <iframe id="app" title="FAMILY BOND" allow="camera *; microphone 'none'; fullscreen *; clipboard-read *; clipboard-write *; web-share *"
     allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
 
@@ -83,14 +85,28 @@
     // หน้านี้เป็นชั้นนอกสุด เก็บข้อมูลได้ถาวร จึงเก็บสำเนาไว้ให้ (เฉพาะคีย์ fb_ และรับจาก iframe ของ Google เท่านั้น)
     var FROM = /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/;
     var KEY = /^fb_[a-z_]{1,30}$/, PFX = 'fbx:';
+    // ระยะขีดปัดกลับหน้าโฮมของ iPhone (ในแอปที่ซ้อนอยู่อ่านเองไม่ได้) ส่งให้แอปเว้นปุ่มเมนูล่าง
+    var sbEl = document.getElementById('sb'), appWin = null, appOrigin = '';
+    var safe = function () { return { b: Math.round(sbEl ? sbEl.getBoundingClientRect().height : 0) }; };
+    var sendSafe = function () { if (appWin) { try { appWin.postMessage({ fb: 'safe', safe: safe() }, appOrigin); } catch (e) { } } };
+    // ไอคอนหน้าจอโฮมที่เพิ่มไว้ตอนแถบสถานะโปร่งใส: iPhone คำนวณความสูงขาดไปเท่าแถบสถานะ -> ยืดแอปให้เต็มจอ
+    var stEl = document.getElementById('st');
+    var fit = function () {
+      var top = Math.round(stEl ? stEl.getBoundingClientRect().height : 0);
+      var short = window.navigator.standalone && top > 0 && (window.innerHeight + top) <= screen.height + 2;
+      frame.style.height = short ? (window.innerHeight + top) + 'px' : '';
+    };
+    fit();
+    window.addEventListener('resize', function () { fit(); sendSafe(); }); window.addEventListener('orientationchange', function () { setTimeout(sendSafe, 300); });
     var ls = (function () { try { var t = '__fbt'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return localStorage; } catch (e) { return null; } })();
     window.addEventListener('message', function (ev) {
-      if (!ls || !FROM.test(ev.origin) || !ev.source || !ev.data || typeof ev.data !== 'object') return;
+      if (!FROM.test(ev.origin) || !ev.source || !ev.data || typeof ev.data !== 'object') return;
       if (ev.data.fb === 'hello') {
         var d = {};
-        for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k && k.indexOf(PFX) === 0) d[k.slice(PFX.length)] = ls.getItem(k); }
-        try { ev.source.postMessage({ fb: 'store', data: d }, ev.origin); } catch (e) { }
-      } else if (ev.data.fb === 'set' && KEY.test(String(ev.data.k))) {
+        for (var i = 0; ls && i < ls.length; i++) { var k = ls.key(i); if (k && k.indexOf(PFX) === 0) d[k.slice(PFX.length)] = ls.getItem(k); }
+        appWin = ev.source; appOrigin = ev.origin;
+        try { ev.source.postMessage({ fb: 'store', data: d, safe: safe() }, ev.origin); } catch (e) { }
+      } else if (ls && ev.data.fb === 'set' && KEY.test(String(ev.data.k))) {
         try {
           if (ev.data.v === null || ev.data.v === undefined) ls.removeItem(PFX + ev.data.k);
           else if (String(ev.data.v).length <= 20000) ls.setItem(PFX + ev.data.k, String(ev.data.v));
