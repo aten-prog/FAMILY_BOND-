@@ -76,6 +76,26 @@
     setTimeout(function () { if (!done) slow.style.display = 'block'; }, 15000);
     frame.src = src;
 
+    // ---- ที่เก็บข้อมูลถาวรให้ระบบ (ผ่าน postMessage) ----
+    // iPhone ล้างข้อมูลของระบบที่อยู่ใน iframe เมื่อปิดแอปจากหน้าจอโฮม ทำให้หลุดจากระบบ
+    // หน้านี้เป็นชั้นนอกสุด เก็บข้อมูลได้ถาวร จึงเก็บสำเนาไว้ให้ (เฉพาะคีย์ fb_ และรับจาก iframe ของ Google เท่านั้น)
+    var FROM = /^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/;
+    var KEY = /^fb_[a-z_]{1,30}$/, PFX = 'fbx:';
+    var ls = (function () { try { var t = '__fbt'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return localStorage; } catch (e) { return null; } })();
+    window.addEventListener('message', function (ev) {
+      if (!ls || !FROM.test(ev.origin) || !ev.source || !ev.data || typeof ev.data !== 'object') return;
+      if (ev.data.fb === 'hello') {
+        var d = {};
+        for (var i = 0; i < ls.length; i++) { var k = ls.key(i); if (k && k.indexOf(PFX) === 0) d[k.slice(PFX.length)] = ls.getItem(k); }
+        try { ev.source.postMessage({ fb: 'store', data: d }, ev.origin); } catch (e) { }
+      } else if (ev.data.fb === 'set' && KEY.test(String(ev.data.k))) {
+        try {
+          if (ev.data.v === null || ev.data.v === undefined) ls.removeItem(PFX + ev.data.k);
+          else if (String(ev.data.v).length <= 20000) ls.setItem(PFX + ev.data.k, String(ev.data.v));
+        } catch (e) { }
+      }
+    });
+
     // ลบรหัส QR ออกจากแถบที่อยู่ กดรีเฟรชแล้วจะไม่ใช้รหัสเดิมซ้ำ
     if (q.get('link') && history.replaceState) {
       try { history.replaceState(null, '', location.pathname); } catch (e) { }
